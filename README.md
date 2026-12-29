@@ -109,3 +109,47 @@ ultralytics/train.py              训练入口
 - 新增置信度总和输出分支，便于 CPU 侧用阈值快速筛候选框
 
 因此 ONNX 输出为 9 个 tensor，需要配套的 model zoo 后处理代码，不能直接用官方 ultralytics 的 predict。
+
+## 代码更新流程
+
+### 为什么本地推不上去
+
+`YOLOv8/` 已 `git init` 并关联 `origin`，但 **WSL 到 GitHub 的 HTTPS 连接不稳定，`git push` / `git fetch` 会失败**：
+
+```
+fatal: unable to access '...': GnuTLS recv error (-110): The TLS connection was non-properly terminated.
+fatal: Failed to connect to github.com port 443 after 135195 ms: Could not connect to server
+```
+
+`gh auth login` 的浏览器 OAuth 流程同样走不通：WSL 无图形环境，浏览器无法自动唤起；手动打开设备授权页可以完成登录，但登录后仍会被上面的网络问题挡住。
+
+**结论：更新统一走 GitHub API 推送，不依赖本地 git 网络。**
+
+### 实际操作
+
+通知更新后，按这个顺序走：
+
+1. `git status --short` 检查本地改动
+2. `git diff` 展示具体变更，确认无误
+3. 通过 GitHub API 推送文件
+4. 本地 `git commit` 留档
+
+### 已知副作用
+
+远程提交由 API 创建、本地提交由 git 创建，两边 **SHA 不同但内容等价**。表现为：
+
+- 本地 `git log` 与远程 `git log` 历史对不上
+- 本地 `git fetch` 因网络失败，无法自动对齐
+- 本地 `git status` 仍然干净，文件内容正确
+
+不要去用 `git update-ref` 强行同步到远程 SHA——那个 commit 对象本地不存在，会报 `nonexistent object`。保持两边各自记录即可。
+
+### 环境备忘
+
+| 项 | 说明 |
+|---|---|
+| git 位置 | 仅在 WSL 内，Windows 端未安装（`git` 不在 PATH） |
+| WSL 用户 | `xsw`，项目在 `/mnt/c/Users/HP/Desktop/YOLOv8` |
+| HOME 陷阱 | 通过 `wsl -e` 调用时 `HOME` 会被污染成 `C:UsersHP`，git/gh 找不到配置。需显式 `export HOME=/home/xsw` |
+| `core.filemode` | 已设为 `false`，避免 WSL/Windows 权限位差异造成大量假改动 |
+| rknn 环境 | `~/miniconda3/envs/rknn/bin/python`（Python 3.8.20 + cv2 5.1.0 + rknn 2.3.2） |
