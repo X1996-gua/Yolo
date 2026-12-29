@@ -1,0 +1,9 @@
+# 玉米地行人检测 YOLOv8 数据集
+path: C:\Users\HP\Desktop\YOLOv8\datasets\yumi_person
+train: images/train
+val: images/val
+test: images/test
+
+nc: 1
+names:
+  0: person
